@@ -1,0 +1,18 @@
+ANTRENÖR TAKİP - iPhone için kalıcı uygulama (PWA)
+
+YAYINLAMA (bilgisayara kurulum gerekmez, ücretsiz)
+1. Bu zip'i bilgisayarda aç (klasöre çıkar).
+2. Tarayıcıda https://app.netlify.com/drop adresine git (hesap açman istenebilir, ücretsiz).
+3. Çıkardığın klasörü (içinde index.html olan) sayfaya sürükleyip bırak.
+4. Sana bir adres verir (örn. https://xxxx.netlify.app). Bu adresi not al.
+
+iPHONE'A KURMA
+1. Bu adresi iPhone'da SAFARI ile aç.
+2. Paylaş düğmesi > "Ana Ekrana Ekle" > Ekle.
+3. Bundan sonra uygulamayı HER ZAMAN ana ekrandaki ikondan aç.
+
+ÖNEMLİ
+- iPhone'da Safari ile ana ekran uygulamasının verileri ayrıdır. Safari'de girdiğin veri ikonda görünmez.
+  Taşımak için: Daha Fazla > Ayarlar ve yedek > yedeği kopyala, ikondan açıp yapıştırarak geri yükle.
+- Adresi sonradan değiştirirsen (yeni site) veriler gelmez; yedekten geri yükle.
+- Düzenli yedek al: Daha Fazla > Ayarlar ve yedek.
