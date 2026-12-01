@@ -66,7 +66,7 @@ function line(e){
   let t=p.join(' · ')+'<br>';
   t+=`<span class="pill">Hacim ${num(vol(e))}</span>`;
   if(+e.pct)t+=`<span class="pill">Şiddet %${num(+e.pct)}</span>`;
-  const d=dens(e);if(d)t+=`<span class="pill">Yoğunluk ${num(d)} kg/dk</span>`;
+  const d=dens(e);if(d)t+=`<span class="pill">Yoğunluk ${num(d)} kg/dk</span>`;[['rpe','RPE '],['rir','RIR '],['tempo','Tempo '],['rest','Dinlenme ','sn'],['method',''],['mg','']].forEach(f=>{if(e[f[0]]&&e[f[0]]!=='Normal')t+=`<span class="pill">${f[1]}${esc(e[f[0]])}${f[2]||''}</span>`});if(e.note)t+=`<div class="mu">${esc(e.note)}</div>`;
   return t;
 }
 function form(kind){
@@ -78,13 +78,13 @@ function form(kind){
   <div><label>Tekrar</label><input id="f_reps" type="number" inputmode="decimal" value="${esc(e.reps||'')}"></div>
   <div><label>Ağırlık (kg)</label><input id="f_kg" type="number" inputmode="decimal" value="${esc(e.kg||'')}"></div>
   <div><label>Şiddet (%1TM)</label><input id="f_pct" type="number" inputmode="decimal" value="${esc(e.pct||'')}"></div>
-  <div><label>Süre (dk, yoğunluk için)</label><input id="f_dur" type="number" inputmode="decimal" value="${esc(e.dur||'')}"></div></div>
+  <div><label>Süre (dk, yoğunluk için)</label><input id="f_dur" type="number" inputmode="decimal" value="${esc(e.dur||'')}"></div><div><label>RPE</label><input id="f_rpe" type="number" inputmode="decimal" value="${esc(e.rpe||'')}"></div><div><label>RIR</label><input id="f_rir" type="number" inputmode="decimal" value="${esc(e.rir||'')}"></div></div>
   <div class="row" style="margin-top:10px"><button class="p" onclick="saveE('${kind}')">Kaydet</button><button onclick="ed=null;render()">Vazgeç</button></div></div>`;
 }
 function saveE(kind){
   const v=id=>$(id).value.trim(),m=mid?M():(ed==='new'?S.members.find(x=>x.id===$('f_m').value):own(ed).m);if(!m)return toast('Danışan seçin');
   if(!v('f_ex'))return toast('Egzersiz adı girin');
-  const o={kind,ex:v('f_ex'),sets:v('f_sets'),reps:v('f_reps'),kg:v('f_kg'),pct:v('f_pct'),dur:v('f_dur')};
+  const o={kind,ex:v('f_ex'),sets:v('f_sets'),reps:v('f_reps'),kg:v('f_kg'),pct:v('f_pct'),dur:v('f_dur'),rpe:v('f_rpe'),rir:v('f_rir')};
   const d0=v('f_d')||today();if(kind==='plan'){o.day=v('f_k');o.pdate=d0;cur=d0}else o.date=d0;
   if(ed==='new'){const w=kind==='plan'?Math.max(1,Math.min(52,parseInt(v('f_w'))||1)):1;for(let i=0;i<w;i++){const x={id:uid(),...o};if(kind==='plan')x.pdate=addD(d0,7*i);m.entries.push(x)}}
   else Object.assign(m.entries.find(x=>x.id===ed),o);
@@ -112,7 +112,7 @@ function cols(m,s,n){let h=`<div class="cal" style="grid-template-columns:repeat
 function monthG(m){const f=cur.slice(0,8)+'01',s=addD(f,-dow(f));let h='<div class="mg">'+DN.map(x=>`<div class="mh">${x}</div>`).join('');for(let i=0;i<42;i++){const d=addD(s,i),l=plans(m,d),o=d.slice(0,7)!==cur.slice(0,7);h+=`<div class="mc${o?' ot':''}" onclick="cur='${d}';view='day';render()"><span class="${d===today()?'td':''}">${+d.slice(8)}</span>${l.slice(0,2).map(e=>`<div class="chip s${e.done?' dn':''}" ${cs(e)}>${lbl(e)}</div>`).join('')}${l.length>2?`<div class="mu" style="font-size:10px">+${l.length-2}</div>`:''}</div>`}return h+'</div>'}
 function move(n){if(view==='month'){const d=new Date(cur+'T00:00:00');d.setDate(1);d.setMonth(d.getMonth()+n);cur=ymd(d)}else cur=addD(cur,n*({day:1,'3day':3}[view]||7));render()}
 function ttl(){const [y,mo,d]=cur.split('-').map(Number);if(view==='month')return MN[mo-1]+' '+y;if(view==='day')return d+' '+MN[mo-1]+' '+y;if(view==='agenda')return 'Program · '+trd(cur).slice(0,5)+' sonrası';const s=view==='week'?addD(cur,-dow(cur)):cur,e=addD(s,view==='week'?6:2);return trd(s).slice(0,5)+' – '+trd(e).slice(0,5)}
-function planView(m){if(!m.ss)m={ss:mkSS(m,0)};cur=cur||today();if(sess)return sessView();
+function planView(m){if(!m.ss)m={ss:mkSS(m,0)};cur=cur||today();if(libOpen)return libView();if(sess)return sessView();
   let h=`<div class="tabs">${[['day','Gün'],['week','Hafta'],['month','Ay'],['agenda','Liste']].map(k=>`<button class="${view===k[0]?'on':''}" onclick="view='${k[0]}';render()">${k[1]}</button>`).join('')}</div><div class="row sp"><span></span><div class="row"><button class="s" onclick="move(-1)">‹</button><button class="s" onclick="cur=today();render()">Bugün</button><button class="s" onclick="move(1)">›</button></div></div><h2>${ttl()}</h2>`;
   if(menu)h+=`<div class="card">${Object.keys(VN).map(k=>`<button class="s ${view===k?'p':''}" style="margin:3px" onclick="view='${k}';menu=false;render()">${VN[k]}</button>`).join('')}</div>`;
   if(ed==='new')h+=nform();
@@ -176,19 +176,41 @@ twice('restore','Mevcut veriler değişecek. Onaylamak için Geri yükle düğme
 
 let page='train';
 let sess=null;
+const MG=['Göğüs','Sırt','Omuz','Biceps','Triceps','Quadriceps','Hamstring','Gluteus','Calf','Core'],MT=['İtme','Çekme','Squat','Kalça menteşesi','Tek bacak','Core','İzolasyon'],MET=['Normal','Süperset','Dropset','Piramit set','Ardışık set'];
+const DEFLIB=[['Bench Press','Göğüs','Triceps','İtme'],['Incline Dumbbell Press','Göğüs','Omuz','İtme'],['Push-up','Göğüs','Triceps','İtme'],['Cable Fly','Göğüs','','İzolasyon'],['Lat Pulldown','Sırt','Biceps','Çekme'],['Barbell Row','Sırt','Biceps','Çekme'],['Seated Cable Row','Sırt','Biceps','Çekme'],['Pull-up','Sırt','Biceps','Çekme'],['Face Pull','Omuz','Sırt','Çekme'],['Overhead Press','Omuz','Triceps','İtme'],['Lateral Raise','Omuz','','İzolasyon'],['Barbell Curl','Biceps','','İzolasyon'],['Hammer Curl','Biceps','','İzolasyon'],['Triceps Pushdown','Triceps','','İzolasyon'],['Skull Crusher','Triceps','','İzolasyon'],['Back Squat','Quadriceps','Gluteus','Squat'],['Front Squat','Quadriceps','Core','Squat'],['Leg Press','Quadriceps','Gluteus','Squat'],['Leg Extension','Quadriceps','','İzolasyon'],['Bulgarian Split Squat','Quadriceps','Gluteus','Tek bacak'],['Walking Lunge','Quadriceps','Gluteus','Tek bacak'],['Romanian Deadlift','Hamstring','Gluteus','Kalça menteşesi'],['Deadlift','Hamstring','Sırt','Kalça menteşesi'],['Leg Curl','Hamstring','','İzolasyon'],['Hip Thrust','Gluteus','Hamstring','Kalça menteşesi'],['Glute Bridge','Gluteus','Hamstring','Kalça menteşesi'],['Standing Calf Raise','Calf','','İzolasyon'],['Plank','Core','','Core'],['Cable Crunch','Core','','Core'],['Pallof Press','Core','','Core'],['Dead Bug','Core','','Core']].map(a=>({n:a[0],mg:a[1],mg2:a[2],t:a[3]}));
+const XFLD=[['sets','Set'],['reps','Tekrar'],['kg','Ağırlık (kg)'],['pct','Şiddet (%1TM)'],['rpe','RPE'],['rir','RIR'],['rest','Dinlenme (sn)'],['tempo','Tempo (örn 3-1-1-0)'],['dur','Süre (dk)']];
+let sdraft=null,libOpen=false,libAdd=false,libMg='',libMt='',libQ='';
+const lib=()=>DEFLIB.concat(S.lib||[]);
+const opts=(a,v,e)=>(e?`<option value="">${e}</option>`:'')+a.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('');
+function sform(){const x=sdraft||(ed==='new'?{}:(own(ed)||{}).e||{});
+ return `<div class="card"><div class="g"><div style="grid-column:1/-1"><label>Egzersiz</label><input id="x_ex" value="${esc(x.ex)}"><button class="s" style="margin-top:6px" onclick="openLib()">Kütüphaneden seç</button></div><div><label>Hedef kas grubu</label><select id="x_mg">${opts(MG,x.mg,'—')}</select></div><div><label>Set yöntemi</label><select id="x_method">${opts(MET,x.method||'Normal')}</select></div>`+XFLD.map(f=>`<div><label>${f[1]}</label><input id="x_${f[0]}" ${f[0]==='tempo'?'':'type="number" inputmode="decimal"'} value="${esc(x[f[0]])}"></div>`).join('')+`<div style="grid-column:1/-1"><label>Notlar</label><textarea id="x_note" rows="2">${esc(x.note)}</textarea></div></div><div class="row" style="margin-top:10px"><button class="p" onclick="saveX()">Kaydet</button><button onclick="sdraft=null;ed=null;render()">Vazgeç</button></div></div>`}
+function readX(){const o={};['ex','mg','method','note',...XFLD.map(f=>f[0])].forEach(k=>{const el=$('x_'+k);if(el)o[k]=el.value.trim()});if(sdraft&&sdraft.mg2)o.mg2=sdraft.mg2;return o}
+function saveX(){const o=readX(),[m,s]=gS();if(!o.ex)return toast('Egzersiz adı girin');
+ if(ed==='new')m.entries.push({id:uid(),kind:'plan',sid:s.id,pdate:s.date,day:s.title,...o});else Object.assign(m.entries.find(x=>x.id===ed),o);sdraft=null;ed=null;save();render()}
+function openLib(){sdraft=readX();libOpen=true;render()}
+function libBack(){if(libOpen)libOpen=false;else page='more';render()}
+function pickLib(i){const e=lib()[i];sdraft={...(sdraft||{}),ex:e.n,mg:e.mg,mg2:e.mg2||''};libOpen=false;render()}
+function saveLib(){const n=$('l_n').value.trim();if(!n)return toast('Ad girin');(S.lib=S.lib||[]).push({n,mg:$('l_mg').value,mg2:$('l_mg2').value,t:$('l_t').value});libAdd=false;save();render()}
+function delLib(i){twice('l'+i,'Silmek için tekrar bas',()=>{S.lib.splice(i,1);save();render()})}
+function libListH(){const q=libQ.toLowerCase(),l=lib().map((e,i)=>({e,i})).filter(o=>(!libMg||o.e.mg===libMg)&&(!libMt||o.e.t===libMt)&&(!q||o.e.n.toLowerCase().includes(q)));
+ return l.length?l.map(o=>`<div class="card"><b>${esc(o.e.n)}</b><div class="mu">${esc(o.e.mg)}${o.e.mg2?' · yardımcı: '+esc(o.e.mg2):''} · ${esc(o.e.t)}</div><div class="row" style="margin-top:6px">${libOpen?`<button class="s p" onclick="pickLib(${o.i})">Seç</button>`:''}${o.i>=DEFLIB.length?`<button class="s" onclick="delLib(${o.i-DEFLIB.length})">Sil</button>`:''}</div></div>`).join(''):'<p class="mu">Sonuç yok.</p>'}
+function libView(){
+ const chips=(a,cur,v)=>`<div class="row" style="gap:6px;overflow-x:auto;flex-wrap:nowrap;margin:6px 0">${['',...a].map(x=>`<button class="s ${cur===x?'p':''}" style="white-space:nowrap" onclick="${v}='${x}';render()">${x||'Tümü'}</button>`).join('')}</div>`;
+ return `<button class="s" onclick="libBack()">← ${libOpen?'Seansa dön':'Daha Fazla'}</button><h1>Egzersiz Kütüphanesi</h1><input placeholder="Ara" value="${esc(libQ)}" oninput="libQ=this.value;$('liblist').innerHTML=libListH()">${chips(MG,libMg,'libMg')}${chips(MT,libMt,'libMt')}`
+ +(libAdd?`<div class="card"><div class="g"><div style="grid-column:1/-1"><label>Egzersiz adı</label><input id="l_n"></div><div><label>Ana kas</label><select id="l_mg">${opts(MG,'')}</select></div><div><label>Yardımcı kas</label><select id="l_mg2">${opts(MG,'','—')}</select></div><div style="grid-column:1/-1"><label>Hareket türü</label><select id="l_t">${opts(MT,'')}</select></div></div><div class="row" style="margin-top:10px"><button class="p" onclick="saveLib()">Kaydet</button><button onclick="libAdd=false;render()">Vazgeç</button></div></div>`:`<button class="p" onclick="libAdd=true;render()">+ Özel egzersiz</button>`)+`<div id="liblist">${libListH()}</div>`}
 const mkSS=(m,w)=>(m.sessions||[]).map(s=>{const ex=m.entries.filter(e=>e.sid===s.id);return {...s,mid:m.id,mn:w?m.name:'',n:ex.length,done:ex.length>0&&ex.every(e=>e.done)}});
 const lbl=s=>(s.time?s.time+' ':'')+esc(s.mn?s.mn.split(' ')[0]:(s.title||'Antrenman'));
 const plans=(m,d)=>m.ss.filter(s=>s.date===d).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
 const chip=s=>`<div class="chip${s.done?' dn':''}" ${cs(s)} onclick="openS('${s.mid}','${s.id}')">${lbl(s)}</div>`;
 const pcard=s=>`<div class="card ev${s.done?' dn':''}" style="border-left-color:${mcol(s.mid)};cursor:pointer" onclick="openS('${s.mid}','${s.id}')"><div class="row sp"><b>${s.time?esc(s.time)+' · ':''}${esc(s.mn||s.title||'Antrenman')}</b><span class="mu">${s.n} egzersiz</span></div>${s.mn&&s.title?`<div class="mu">${esc(s.title)}</div>`:''}</div>`;
 const dayBlock=(m,d)=>{const l=plans(m,d);return `<h2 class="${d===today()?'td':''}">${DN[dow(d)]} ${+d.slice(8)} ${MN[+d.slice(5,7)-1]}</h2>`+(l.length?l.map(pcard).join(''):'<p class="mu">Antrenman yok</p>')};
-const openS=(a,b)=>{sess={mid:a,sid:b};ed=null;if(!mid)page='cal';render()};
+const openS=(a,b)=>{sess={mid:a,sid:b};ed=null;sdraft=null;libOpen=false;if(!mid)page='cal';render()};
 const gS=()=>{const m=S.members.find(x=>x.id===sess.mid);return [m,m&&m.sessions.find(x=>x.id===sess.sid)]};
 function mig(){S.members.forEach(m=>{m.sessions=m.sessions||[];m.entries.forEach(e=>{if(e.kind!=='plan'||e.sid)return;const d=e.pdate||today(),t=e.day||'';e.pdate=d;let s=m.sessions.find(x=>x.date===d&&x.title===t&&!x.time);if(!s){s={id:uid(),date:d,time:'',title:t};m.sessions.push(s)}e.sid=s.id})})}
 function nform(){return `<div class="card"><h2>Yeni seans</h2><div class="g">${!mid?`<div style="grid-column:1/-1"><label>Danışan</label><select id="n_m">${S.members.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></div>`:''}<div><label>Tarih</label><input id="n_d" type="date" value="${cur}"></div><div><label>Saat</label><input id="n_t" type="time" value="09:00"></div><div style="grid-column:1/-1"><label>Seans adı (isteğe bağlı)</label><input id="n_n" placeholder="Bacak günü"></div></div><div class="row" style="margin-top:10px"><button class="p" onclick="saveN()">Oluştur</button><button onclick="ed=null;render()">Vazgeç</button></div></div>`}
 function saveN(){const m=mid?M():S.members.find(x=>x.id===$('n_m').value);if(!m)return toast('Danışan seçin');const s={id:uid(),date:$('n_d').value||today(),time:$('n_t').value,title:$('n_n').value.trim()};m.sessions=m.sessions||[];m.sessions.push(s);cur=s.date;ed=null;sess={mid:m.id,sid:s.id};save();render()}
-function sform(){const x=ed==='new'?{}:(own(ed)||{}).e||{};return `<div class="card"><div class="g"><div style="grid-column:1/-1"><label>Egzersiz</label><input id="x_ex" value="${esc(x.ex)}"></div>`+[['sets','Set'],['reps','Tekrar'],['kg','Ağırlık (kg)'],['pct','Şiddet (%1TM)'],['dur','Süre (dk)']].map(f=>`<div><label>${f[1]}</label><input id="x_${f[0]}" type="number" inputmode="decimal" value="${esc(x[f[0]])}"></div>`).join('')+`</div><div class="row" style="margin-top:10px"><button class="p" onclick="saveX()">Kaydet</button><button onclick="ed=null;render()">Vazgeç</button></div></div>`}
-function saveX(){const v=id=>$(id).value.trim(),[m,s]=gS();if(!v('x_ex'))return toast('Egzersiz adı girin');const o={ex:v('x_ex'),sets:v('x_sets'),reps:v('x_reps'),kg:v('x_kg'),pct:v('x_pct'),dur:v('x_dur')};if(ed==='new')m.entries.push({id:uid(),kind:'plan',sid:s.id,pdate:s.date,day:s.title,...o});else Object.assign(m.entries.find(x=>x.id===ed),o);ed=null;save();render()}
+function sformO(){const x=ed==='new'?{}:(own(ed)||{}).e||{};return `<div class="card"><div class="g"><div style="grid-column:1/-1"><label>Egzersiz</label><input id="x_ex" value="${esc(x.ex)}"></div>`+[['sets','Set'],['reps','Tekrar'],['kg','Ağırlık (kg)'],['pct','Şiddet (%1TM)'],['dur','Süre (dk)']].map(f=>`<div><label>${f[1]}</label><input id="x_${f[0]}" type="number" inputmode="decimal" value="${esc(x[f[0]])}"></div>`).join('')+`</div><div class="row" style="margin-top:10px"><button class="p" onclick="saveX()">Kaydet</button><button onclick="ed=null;render()">Vazgeç</button></div></div>`}
+function saveXO(){const v=id=>$(id).value.trim(),[m,s]=gS();if(!v('x_ex'))return toast('Egzersiz adı girin');const o={ex:v('x_ex'),sets:v('x_sets'),reps:v('x_reps'),kg:v('x_kg'),pct:v('x_pct'),dur:v('x_dur')};if(ed==='new')m.entries.push({id:uid(),kind:'plan',sid:s.id,pdate:s.date,day:s.title,...o});else Object.assign(m.entries.find(x=>x.id===ed),o);ed=null;save();render()}
 function saveS(){const [m,s]=gS();s.date=$('s_d').value||s.date;s.time=$('s_t').value;s.title=$('s_n').value.trim();m.entries.filter(e=>e.sid===s.id).forEach(e=>{e.pdate=s.date;e.day=s.title});cur=s.date;save();toast('Kaydedildi');render()}
 function delS(){twice('ds','Seans ve egzersizleri silinecek. Onaylamak için tekrar bas',()=>{const [m]=gS();m.sessions=m.sessions.filter(x=>x.id!==sess.sid);m.entries=m.entries.filter(e=>e.sid!==sess.sid);sess=null;save();render()})}
 function copyS(){const [m,s]=gS(),n={...s,id:uid(),date:addD(s.date,7)};m.sessions.push(n);m.entries.filter(e=>e.sid===s.id).forEach(e=>{const c={...e,id:uid(),sid:n.id,pdate:n.date};delete c.done;m.entries.push(c)});sess={mid:m.id,sid:n.id};cur=n.date;save();render();toast('Kopyalandı: '+trd(n.date))}
@@ -231,7 +253,7 @@ function profView(m){if(psub)return testsView(m);if(pedit)return profForm(m);con
  return `<div class="card">${rows||'<p class="mu">Henüz profil bilgisi yok.</p>'}<div class="row" style="margin-top:10px"><button class="p" onclick="pedit=true;render()">Düzenle</button></div></div><button style="width:100%;margin-top:4px" onclick="psub='tests';ptype=null;ted=null;render()">Testler</button>`}
 function profForm(m){const p=m.prof||{};return `<div class="card"><div class="g">${PF.map(f=>`<div><label>${f[1]}</label><input id="p_${f[0]}" type="${f[2]}" ${f[2]==='number'?'inputmode="decimal"':''} value="${esc(p[f[0]])}"></div>`).join('')}</div>${PT.map(f=>`<label style="margin-top:8px">${f[1]}</label><textarea id="p_${f[0]}" rows="2">${esc(p[f[0]])}</textarea>`).join('')}<div class="row" style="margin-top:10px"><button class="p" onclick="saveP()">Kaydet</button><button onclick="pedit=false;render()">Vazgeç</button></div></div>`}
 function saveP(){const m=M();m.prof={};[...PF,...PT].forEach(f=>m.prof[f[0]]=$('p_'+f[0]).value.trim());pedit=false;save();toast('Profil kaydedildi');render()}
-function moreP(){const r=(l,s,a)=>`<button class="card" style="display:block;width:100%;text-align:left" onclick="${a}"><b>${l}</b><div class="mu">${s}</div></button>`;return '<h1>Daha Fazla</h1>'+r('Dashboard','Genel durum, haftalık hacim, performans değişimleri',`page='dash';scrollTo(0,0);render()`)+r('Ayarlar ve yedek','Verileri yedekle veya geri yükle',`page='set';scrollTo(0,0);render()`)}
+function moreP(){const r=(l,s,a)=>`<button class="card" style="display:block;width:100%;text-align:left" onclick="${a}"><b>${l}</b><div class="mu">${s}</div></button>`;return '<h1>Daha Fazla</h1>'+r('Dashboard','Genel durum, haftalık hacim, performans değişimleri',`page='dash';scrollTo(0,0);render()`)+r('Egzersiz Kütüphanesi','Kas grubu ve hareket türüne göre egzersizler',`page='lib';scrollTo(0,0);render()`)+r('Ayarlar ve yedek','Verileri yedekle veya geri yükle',`page='set';scrollTo(0,0);render()`)}
 function settings(){showBk=true;return '<button class="s" onclick="showBk=false;page=\'more\';render()">← Daha Fazla</button><h1>Ayarlar</h1><p class="mu">Bulut senkron: '+esc(syncSt)+'. Veriler bu cihazda da yedeklenir; yine de düzenli yedek alın.</p>'+bk()}
 function dash(){
  const t=today(),w0=wk(t),w1=addD(w0,-7),all=[];
@@ -254,7 +276,7 @@ function dash(){
  return h}
 let trSub=null,trQ='';
 const byT=(a,b)=>(a.date+(a.time||'99')).localeCompare(b.date+(b.time||'99'));
-function go(p){sess=null;ed=null;mid=null;trSub=null;page=p;scrollTo(0,0);render()}
+function go(p){sess=null;ed=null;mid=null;trSub=null;libOpen=false;sdraft=null;page=p;scrollTo(0,0);render()}
 function quick(){if(!S.members.length){toast('Önce bir danışan ekleyin');return go('clients')}sess=null;if(mid)tab='plan';else page='cal';cur=cur||today();ed='new';scrollTo(0,0);render()}
 function startNow(){const t=today(),l=[];S.members.forEach(m=>mkSS(m,1).forEach(s=>{if(s.date===t&&!s.done)l.push(s)}));l.sort(byT);if(!l.length)return toast('Bugün bekleyen planlı seans yok. + ile seans ekleyebilirsin');page='cal';openS(l[0].mid,l[0].id)}
 function trRes(){const q=trQ.trim().toLowerCase();if(!q)return '';const ms=S.members.filter(m=>m.name.toLowerCase().includes(q)),ex=[];S.members.forEach(m=>m.entries.forEach(e=>{if(e.ex&&e.ex.toLowerCase().includes(q))ex.push({...e,mn:m.name,mid:m.id})}));
@@ -267,14 +289,14 @@ function trainPage(){
  const tile=(g,l,s,a)=>`<button class="t" style="background:linear-gradient(160deg,${g})" onclick="${a}"><span>${l}<small>${s}</small></span></button>`;
  return `<h1>Ana Sayfa</h1><div class="sr"><input placeholder="Ara (üye veya egzersiz)" value="${esc(trQ)}" oninput="trQ=this.value;$('trres').innerHTML=trRes();$('trt').style.display=trQ.trim()?'none':''"></div><div id="trres">${trRes()}</div><div id="trt" style="${trQ.trim()?'display:none':''}"><div class="tl">`+tile('#e8590c,#6b2a06','Üyelerim',S.members.length+' üye',`go('clients')`)+tile('#1c4e9d,#0b1f45','Planladıklarım',up.length+' seans',`trSub='plan';render()`)+tile('#2f9e44,#0f3d1b','En son yaptıklarım',logs.length+' kayıt',`trSub='done';render()`)+tile('#9c36b5,#3b1247','Hemen başla','bugünün seansı',`startNow()`)+`</div><div class="dk"><h2>Bugünkü program</h2>`+(td.length?'<div class="hs">'+td.map(s=>`<div onclick="openS('${s.mid}','${s.id}')"><div style="font-size:12px;opacity:.7">${esc(s.time||'Saat yok')}</div><b>${esc(s.mn)}</b><div style="font-size:13px;opacity:.8">${esc(s.title||'')} ${s.n} egzersiz${s.done?' · ✓':''}</div></div>`).join('')+'</div>':'<p style="opacity:.7;margin:0">Bugün planlı seans yok.</p>')+'</div></div>'}
 function bar(){let b=$('bb');if(!b){b=document.createElement('div');b.id='bb';b.className='bb';document.body.appendChild(b)}
- const on=k=>k==='more'?(page==='more'||page==='dash'||page==='set'):page===k,I=p=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`,it=(k,l,p)=>`<button class="bi${on(k)?' on':''}" onclick="go('${k}')">${I(p)}${l}</button>`;
+ const on=k=>k==='more'?(page==='more'||page==='dash'||page==='set'||page==='lib'):page===k,I=p=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`,it=(k,l,p)=>`<button class="bi${on(k)?' on':''}" onclick="go('${k}')">${I(p)}${l}</button>`;
  b.innerHTML=it('train','Ana Sayfa','<path d="M4 11l8-7 8 7v9H4z"/>')+it('clients','Üyeler','<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c0-3.3 2.5-5.5 5.5-5.5s5.5 2.2 5.5 5.5M16 6.5a3 3 0 010 5.5M17.5 14c2 .5 3.5 2.3 3.5 5"/>')+`<button class="bp" onclick="quick()">+</button>`+it('cal','Takvim','<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>')+it('more','Daha Fazla','<circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/>')}
 function render(){render0();bar()}
 function render0(){
  if(mid&&M()){renderOld();return}
  mid=null;
  if(page==='clients'){renderOld();$('app').innerHTML=nav()+$('app').innerHTML;return}
- $('app').innerHTML=nav()+(page==='more'?moreP():page==='set'?settings():page==='cal'?calPage():page==='dash'?dash():trainPage());
+ $('app').innerHTML=nav()+(page==='lib'?libView():page==='more'?moreP():page==='set'?settings():page==='cal'?calPage():page==='dash'?dash():trainPage());
 }
 function renderOld(){
   const a=$('app');
